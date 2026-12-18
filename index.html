@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TRACE COURT: Rewind the Evidence</title>
+<style>
+:root{
+  --bg:#0a0e1a; --bg2:#101830; --panel:#141d38; --panel2:#1a2547;
+  --line:#2c3a66; --text:#e8ecf7; --muted:#93a0c4; --silver:#cfd8ea;
+  --amber:#f2b13c; --amber2:#ffcf6b; --red:#e5534b; --green:#3fb96f;
+  --c1:#7fd4ff; --c2:#ff9d3c; --c3:#8d99b8; --c4:#b46bff;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;}
+button{font-family:inherit;cursor:pointer;}
+.screen{display:none;min-height:100dvh;flex-direction:column;}
+.screen.on{display:flex;}
+/* ---------- title screen (standard v1.1) ---------- */
+#scr-title{padding-top:calc(env(safe-area-inset-top) + 20px);padding-left:20px;padding-right:20px;
+  background:radial-gradient(120% 90% at 50% 0%, #16224a 0%, var(--bg) 60%);}
+.logo-wrap{text-align:center;margin-top:6dvh;}
+.logo-grid{display:grid;grid-template-columns:repeat(9,14px);gap:3px;justify-content:center;margin-bottom:18px;opacity:.9;}
+.logo-grid i{width:14px;height:14px;background:#1c2947;border-radius:2px;}
+.logo-grid i.on{background:var(--amber);}
+.logo-grid i.org{background:#31457c;}
+h1.logo{margin:0;font-size:clamp(34px,9.5vw,52px);letter-spacing:.12em;color:var(--silver);
+  text-shadow:0 0 0 var(--silver), 3px 3px 0 #31457c;font-weight:800;text-align:center;line-height:1.15;}
+.logo-sub{text-align:center;color:var(--amber2);letter-spacing:.28em;font-size:clamp(12px,3.4vw,15px);margin-top:10px;}
+.logo-rule{height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);margin:16px auto 0;width:min(420px,84vw);}
+.title-mission{text-align:center;color:var(--muted);font-size:14px;line-height:1.9;margin:22px auto 0;max-width:420px;}
+.menu{display:flex;flex-direction:column;gap:12px;width:min(420px,100%);margin:20px auto 0;}
+.menu button{height:56px;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  font-size:17px;border-radius:10px;text-align:center;letter-spacing:.08em;}
+.menu button.primary{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700;}
+.menu button:active{transform:translateY(1px);}
+.title-foot{margin-top:auto;text-align:center;color:var(--muted);font-size:12px;padding:18px 0 calc(env(safe-area-inset-bottom) + 14px);}
+.sfx-toggle{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:16px;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:18px;}
+/* ---------- common ---------- */
+.topbar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--line);background:var(--bg2);}
+.topbar .back{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:18px;flex:none;}
+.topbar .ttl{font-size:16px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar .sub{color:var(--muted);font-size:12px;}
+.body{flex:1;padding:16px 14px calc(env(safe-area-inset-bottom) + 20px);width:min(560px,100%);margin:0 auto;width:100%;}
+.btn{display:block;width:100%;min-height:52px;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  font-size:16px;border-radius:10px;padding:10px 14px;text-align:left;}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700;text-align:center;}
+.btn.center{text-align:center;}
+.btn:disabled{opacity:.38;cursor:default;}
+.btn + .btn{margin-top:12px;}
+.btn:active{transform:translateY(1px);}
+/* case list */
+.case-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--text);margin-bottom:12px;min-height:64px;}
+.case-item:disabled{opacity:.45;}
+.case-item .no{font-size:12px;color:var(--amber2);border:1px solid var(--amber);border-radius:6px;padding:3px 7px;flex:none;}
+.case-item .ct{flex:1;min-width:0;}
+.case-item .ct b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.case-item .ct span{color:var(--muted);font-size:12px;}
+.case-item .rk{font-size:20px;font-weight:800;color:var(--amber);flex:none;}
+.case-item .lock{color:var(--muted);flex:none;}
+/* courtroom */
+.witness{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;}
+.witness .face{width:64px;height:80px;flex:none;border-radius:8px;background:linear-gradient(180deg,#26355f,#141d38);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;border:1px solid var(--line);text-align:center;line-height:1.5;}
+.witness .who{font-size:13px;color:var(--amber2);margin-bottom:6px;}
+.witness .say{font-size:15px;line-height:1.8;}
+.intro{font-size:14px;line-height:1.9;color:var(--silver);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;}
+.mini-label{font-size:12px;color:var(--muted);margin:4px 0 8px;letter-spacing:.06em;}
+/* grids */
+.grid{display:grid;gap:3px;justify-content:center;margin:0 auto;}
+.cell{aspect-ratio:1/1;border-radius:3px;background:#131c33;border:1px solid #22304f;position:relative;padding:0;}
+.cell.s1{background:var(--c1);border-color:var(--c1);}
+.cell.s2{background:var(--c2);border-color:var(--c2);box-shadow:0 0 7px #ff9d3c88;}
+.cell.s3{background:#3d4a68;border-color:#5a6c96;}
+.cell.s3::after{content:"";position:absolute;inset:22%;background:#232f4d;border-radius:2px;}
+.cell.s4{background:var(--c4);border-color:var(--c4);}
+.cell.fixed{outline:2px solid #e8ecf766;outline-offset:-2px;}
+.cell.diff{outline:3px solid var(--red);outline-offset:-3px;}
+.cell.matchdim{opacity:.92;}
+.grid-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px;}
+.grid-edit .cell{cursor:pointer;}
+.grid-edit .cell:active{filter:brightness(1.4);}
+/* palette */
+.palette{display:flex;gap:8px;justify-content:center;margin:0 0 14px;flex-wrap:wrap;}
+.pal{min-width:52px;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--text);font-size:12px;padding:4px 6px;}
+.pal.sel{border-color:var(--amber);}
+.pal .sw{display:block;width:20px;height:20px;border-radius:4px;margin:0 auto 3px;background:#131c33;border:1px solid #22304f;}
+.pal .sw.s1{background:var(--c1);} .pal .sw.s2{background:var(--c2);}
+.pal .sw.s3{background:#3d4a68;} .pal .sw.s4{background:var(--c4);}
+.controls{display:flex;gap:8px;margin-bottom:14px;}
+.controls button{flex:1;min-height:50px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px;}
+.controls button.primary{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700;}
+.status{font-size:14px;line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;min-height:52px;}
+.status b.ok{color:var(--green);} .status b.ng{color:var(--red);}
+/* modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(4,6,14,.78);z-index:50;align-items:center;justify-content:center;padding:20px;}
+.modal-bg.on{display:flex;}
+.modal{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:22px 18px;width:min(440px,100%);max-height:86dvh;overflow:auto;}
+.modal h2{margin:0 0 12px;font-size:19px;text-align:center;letter-spacing:.06em;}
+.modal .rank-big{font-size:56px;text-align:center;color:var(--amber);font-weight:800;line-height:1.1;}
+.modal p{font-size:14px;line-height:1.9;color:var(--silver);}
+.modal .mbtns{display:flex;flex-direction:column;gap:12px;margin-top:16px;}
+.modal .mbtns button{height:52px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:16px;text-align:center;}
+.modal .mbtns button.primary{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700;}
+.modal table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.7;}
+.modal td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top;}
+.modal td:first-child{white-space:nowrap;color:var(--amber2);width:86px;}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
+</style>
+</head>
+<body>
+
+<!-- ======== TITLE ======== -->
+<div class="screen on" id="scr-title">
+  <button class="sfx-toggle" id="sfxBtn" aria-label="効果音オン・オフ">♪</button>
+  <div class="logo-wrap">
+    <div class="logo-grid" id="logoGrid"></div>
+    <h1 class="logo">TRACE COURT</h1>
+    <div class="logo-sub">REWIND THE EVIDENCE</div>
+    <div class="logo-rule"></div>
+    <p class="title-mission">現場に残った痕跡を巻き戻し、<br>事件の始まりを法廷で突きつけよ。</p>
+  </div>
+  <div class="menu">
+    <button class="primary" id="btnNew">はじめから</button>
+    <button id="btnContinue" style="display:none">つづきから</button>
+    <button id="btnRulesT">ルール</button>
+  </div>
+  <div class="title-foot">TRACE COURT v0.1.0（MVP）／ BGMなし・効果音のみ</div>
+</div>
+
+<!-- ======== CASE SELECT ======== -->
+<div class="screen" id="scr-cases">
+  <div class="topbar"><button class="back" data-go="title">←</button>
+    <div><div class="ttl">事件一覧</div><div class="sub">解いた事件から次が開きます</div></div></div>
+  <div class="body" id="caseList"></div>
+</div>
+
+<!-- ======== COURTROOM ======== -->
+<div class="screen" id="scr-court">
+  <div class="topbar"><button class="back" data-go="cases">←</button>
+    <div><div class="ttl" id="courtTitle">事件</div><div class="sub" id="courtMeta"></div></div></div>
+  <div class="body">
+    <div class="intro" id="courtIntro"></div>
+    <div class="witness">
+      <div class="face">証人<br>（仮）</div>
+      <div><div class="who" id="witName">証人</div><div class="say" id="witSay"></div></div>
+    </div>
+    <div class="mini-label">現在の痕跡（事件の終わり）</div>
+    <div class="grid-wrap"><div class="grid" id="courtTarget"></div>
+      <div class="legend" id="courtLegend"></div></div>
+    <button class="btn primary" id="btnToGrid">証拠検証へ（盤面）</button>
+    <button class="btn center" id="btnPresent">証言を突きつける</button>
+    <div class="status" id="courtStatus" style="margin-top:14px">盤面で初期配置を組み上げてください。</div>
+  </div>
+</div>
+
+<!-- ======== GRID ======== -->
+<div class="screen" id="scr-grid">
+  <div class="topbar"><button class="back" data-go="court">←</button>
+    <div><div class="ttl" id="gridTitle">証拠検証</div><div class="sub" id="gridMeta"></div></div></div>
+  <div class="body">
+    <div class="mini-label" id="editLabel">初期配置（事件の始まり）を組む</div>
+    <div class="grid-wrap"><div class="grid grid-edit" id="editGrid"></div></div>
+    <div class="palette" id="palette"></div>
+    <div class="controls">
+      <button id="btnPlay">▶ 再生</button>
+      <button id="btnStep">+1 手</button>
+      <button id="btnReset">戻す</button>
+    </div>
+    <div class="status" id="gridStatus">セルをタップして配置します。再生で時間を進めます。</div>
+    <div class="mini-label">再生結果と現在の痕跡の差分</div>
+    <div style="display:flex;gap:10px;">
+      <div class="grid-wrap" style="flex:1"><div class="mini-label">再生結果</div><div class="grid" id="resultGrid"></div></div>
+      <div class="grid-wrap" style="flex:1"><div class="mini-label">現在の痕跡</div><div class="grid" id="targetGrid2"></div></div>
+    </div>
+    <button class="btn primary" id="btnVerify">検証する</button>
+    <button class="btn center" id="btnRulesG">この事件のルール</button>
+  </div>
+</div>
+
+<!-- ======== MODAL ======== -->
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox"></div></div>
+
+<script>
+"use strict";
+/* NONO GAMES 標準の効果音モジュール（nono-sfx v1, 2026-12-07）
+   - 録音素材: Kenney の CC0 パック（Impact Sounds / RPG Audio / Interface Sounds）を MP3 にしたもの。
+     ゲームは使う分だけ assets/sfx/ に写し、SFX_FILES に「名前: [ファイル, ...]」で並べる（複数なら毎回ランダム）。
+   - 合成音: 動物の声など素材にないものは Web Audio で作る（SFX_SYNTH）。
+   - 音はゲームの AudioContext（AC）と主音量（master）に流す。BGM の ON/OFF がそのまま効く。
+   使い方: sfxInit(AC, master, "assets/sfx/") を音の解錠後に1回、あとは sfx("名前", {vol, rate, pan})。 */
+const SFX = { ac:null, out:null, base:"", buf:{}, loading:{}, last:{} };
+const SFX_FILES = {};   // the game fills this: name -> [file, ...]
+const SFX_SYNTH = {};   // name -> function(ac, out, t, opt)
+function sfxInit(ac, master, base){
+  if(SFX.ac || !ac) return;
+  SFX.ac = ac; SFX.base = base || "assets/sfx/";
+  SFX.out = ac.createGain(); SFX.out.gain.value = 0.8; SFX.out.connect(master || ac.destination);
+  for(const k in SFX_FILES) for(const f of SFX_FILES[k]) sfxLoad(f);
+}
+function sfxLoad(f){
+  if(SFX.buf[f] || SFX.loading[f] || !SFX.ac) return;
+  SFX.loading[f] = true;
+  fetch(SFX.base + f).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ng)=>SFX.ac.decodeAudioData(a, ok, ng)))
+    .then(b=>{ SFX.buf[f]=b; }).catch(()=>{}).finally(()=>{ SFX.loading[f]=false; });
+}
+function sfx(name, opt){
+  const ac=SFX.ac; if(!ac || ac.state!=="running") return;
+  const o=opt||{}, t=ac.currentTime;
+  // the same sound at most every 40 ms (footsteps and hits pile up otherwise)
+  if(SFX.last[name] && t-SFX.last[name] < (o.gap||0.04)) return; SFX.last[name]=t;
+  let node = SFX.out;
+  if(o.pan && ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,o.pan)); p.connect(node); node=p; }
+  if(SFX_SYNTH[name]){ SFX_SYNTH[name](ac, node, t, o); return; }
+  const list=SFX_FILES[name]; if(!list) return;
+  const f=list[(Math.random()*list.length)|0], b=SFX.buf[f]; if(!b){ sfxLoad(f); return; }
+  const s=ac.createBufferSource(), g=ac.createGain();
+  s.buffer=b; s.playbackRate.value=(o.rate||1)*(1+(Math.random()-0.5)*(o.vary===undefined?0.08:o.vary));
+  g.gain.value=o.vol===undefined?1:o.vol; s.connect(g); g.connect(node); s.start(t);
+}
+/* ---- synth helpers ---- */
+function sfxNoise(ac, sec){
+  const n=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return b;
+}
+function sfxEnv(g, t, a, peak, hold, rel){
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a);
+  g.gain.setValueAtTime(peak,t+a+hold); g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+rel);
+}
+// a voiced animal cry: a buzzy tone through two formant filters, pitch following a contour [[time, Hz], ...]
+function sfxVoice(ac, out, t, contour, o){
+  const osc=ac.createOscillator(), vib=ac.createOscillator(), vg=ac.createGain(), f1=ac.createBiquadFilter(), f2=ac.createBiquadFilter(), g=ac.createGain(), mix=ac.createGain();
+  osc.type="sawtooth"; f1.type="bandpass"; f1.frequency.value=o.f1||700; f1.Q.value=4; f2.type="bandpass"; f2.frequency.value=o.f2||1500; f2.Q.value=6;
+  vib.frequency.value=o.vibHz||5; vg.gain.value=o.vib||6; vib.connect(vg); vg.connect(osc.frequency);
+  osc.frequency.setValueAtTime(contour[0][1], t);
+  for(const [dt,hz] of contour.slice(1)) osc.frequency.exponentialRampToValueAtTime(hz, t+dt);
+  const end=contour[contour.length-1][0];
+  osc.connect(f1); osc.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(g); g.connect(out);
+  sfxEnv(g, t, o.att||0.05, o.vol||0.35, Math.max(0,end-(o.att||0.05)-(o.rel||0.3)), o.rel||0.3);
+  if(o.breath){ const n=ac.createBufferSource(), nf=ac.createBiquadFilter(), ng=ac.createGain(); n.buffer=sfxNoise(ac,end+0.1);
+    nf.type="bandpass"; nf.frequency.value=o.f1||700; nf.Q.value=1.5; n.connect(nf); nf.connect(ng); ng.connect(out); sfxEnv(ng,t,0.02,o.breath,Math.max(0,end-0.2),0.15); n.start(t); n.stop(t+end+0.1); }
+  osc.start(t); vib.start(t); osc.stop(t+end+0.05); vib.stop(t+end+0.05);
+}
+function sfxPuff(ac, out, t, sec, hz, q, vol){
+  const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,sec);
+  f.type="bandpass"; f.frequency.value=hz; f.Q.value=q; n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.01,vol,sec*0.3,sec*0.6); n.start(t); n.stop(t+sec);
+}
+/* ---- standard synth voices ---- */
+SFX_SYNTH.howl   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,380],[0.35,640],[1.3,600],[1.9,430]],{f1:800,f2:1600,vib:9,vibHz:5.5,att:0.25,rel:0.6,vol:0.3*(o.vol||1),breath:0.04});
+SFX_SYNTH.bark   = (ac,out,t,o)=>{ for(let k=0;k<(o.times||2);k++) sfxVoice(ac,out,t+k*0.22,[[0,330],[0.05,420],[0.14,260]],{f1:650,f2:1400,vib:0,att:0.01,rel:0.08,vol:0.45*(o.vol||1),breath:0.12}); };
+SFX_SYNTH.growl  = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,90],[0.4,110],[0.9,85]],{f1:350,f2:900,vib:20,vibHz:28,att:0.08,rel:0.25,vol:0.4*(o.vol||1),breath:0.1});
+SFX_SYNTH.roar   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,140],[0.25,220],[0.9,170],[1.3,110]],{f1:500,f2:1100,vib:25,vibHz:22,att:0.06,rel:0.4,vol:0.45*(o.vol||1),breath:0.2});
+SFX_SYNTH.yelp   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,700],[0.08,1000],[0.25,600]],{f1:900,f2:2000,vib:0,att:0.01,rel:0.12,vol:0.3*(o.vol||1)});
+SFX_SYNTH.sniff  = (ac,out,t,o)=>{ for(let k=0;k<3;k++) sfxPuff(ac,out,t+k*0.13,0.09,2600,2,0.25*(o.vol||1)); };
+SFX_SYNTH.breath = (ac,out,t,o)=>sfxPuff(ac,out,t,0.5,900,0.8,0.12*(o.vol||1));
+SFX_SYNTH.whoosh = (ac,out,t,o)=>{ const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,0.3);
+  f.type="bandpass"; f.Q.value=3; f.frequency.setValueAtTime(600,t); f.frequency.exponentialRampToValueAtTime(3000,t+0.22);
+  n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.04,0.3*(o.vol||1),0.06,0.18); n.start(t); n.stop(t+0.3); };
+SFX_SYNTH.shimmer= (ac,out,t,o)=>{ [0,0.07,0.14,0.21].forEach((d,i)=>{ const s=ac.createOscillator(), g=ac.createGain(); s.type="triangle";
+  s.frequency.value=[660,880,990,1320][i]*(o.low?0.5:1); s.connect(g); g.connect(out); sfxEnv(g,t+d,0.01,0.08*(o.vol||1),0.05,0.5); s.start(t+d); s.stop(t+d+0.7); }); };
+
+/* ================= engine (DESIGN-RULES v0.1, verified against sim_final.py) ================= */
+function stepGrid(g, ruleSet){
+  const h=g.length, w=g[0].length, out=[];
+  for(let y=0;y<h;y++){ out.push(new Array(w).fill(0));
+    for(let x=0;x<w;x++){
+      let a=0,e=0,wl=0,p=0;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+        if(!dx&&!dy) continue;
+        const nx=x+dx, ny=y+dy;
+        if(nx<0||ny<0||nx>=w||ny>=h) continue;
+        const v=g[ny][nx];
+        if(v===1||v===2) a++;
+        if(v===2) e++;
+        if(v===3) wl++;
+        if(v===4) p++;
+      }
+      const cur=g[y][x], hot=e>=1;
+      const useWall = (ruleSet==="trace_wall_v1"||ruleSet==="trace_pollution_v1");
+      function lifeNext(c){
+        if(c===1||c===2){
+          const s=a+(useWall?wl:0);
+          if(s===2||s===3){ if(c===2) return 1; return hot?2:1; }
+          return 0;
+        }
+        return a===3 ? (hot?2:1) : 0;
+      }
+      if(ruleSet==="binary_life_v1"){
+        out[y][x] = (a===3 || (cur===1&&a===2)) ? 1 : 0;
+      } else if(ruleSet==="trace_ember_v1"){
+        out[y][x] = lifeNext(cur);
+      } else if(useWall){
+        if(cur===3) out[y][x]=3;
+        else if(ruleSet==="trace_pollution_v1" && (cur===1||cur===2) && p>=2) out[y][x]=4;
+        else if(ruleSet==="trace_pollution_v1" && cur===4) out[y][x]=(p+a)>=1?4:0;
+        else if(ruleSet==="trace_pollution_v1" && cur===0 && p===3) out[y][x]=4;
+        else out[y][x]=lifeNext(cur);
+      }
+    }
+  }
+  return out;
+}
+function runGrid(g, ruleSet, steps){ let cur=g.map(r=>r.slice()); for(let i=0;i<steps;i++) cur=stepGrid(cur, ruleSet); return cur; }
+function gridsEqual(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
+function countDiff(a,b){ let d=0; for(let y=0;y<a.length;y++) for(let x=0;x<a[0].length;x++) if(a[y][x]!==b[y][x]) d++; return d; }
+/* ================= cases ================= */
+const STATE_NAMES={0:"空",1:"痕跡",2:"延焼",3:"遮蔽（壁）",4:"汚染"};
+const RULE_INFO={
+  binary_life_v1:{name:"基本ルール（痕跡のみ）",states:[0,1],text:"痕跡は、周囲8マスの痕跡が2〜3個なら残ります。空きマスは、周囲の痕跡がちょうど3個のとき痕跡が生まれます。それ以外は消えます。"},
+  trace_ember_v1:{name:"延焼ルール",states:[0,1,2],text:"痕跡の残り方・生まれ方は基本ルールと同じです。延焼は1手で必ず痕跡に冷めます。痕跡は、隣に延焼がある手で残る／生まれると、延焼になります。つまり延焼は「その手で新しく熱くなった印」です。"},
+  trace_wall_v1:{name:"遮蔽ルール",states:[0,1,2,3],text:"壁は動きません。痕跡が残る判定では壁も数えます（壁は痕跡を支えます）。ただし痕跡が生まれる判定では壁を数えません（壁は生みません）。延焼の扱いは延焼ルールと同じです。"},
+  trace_pollution_v1:{name:"汚染ルール",states:[0,1,2,3,4],text:"汚染に2マス以上囲まれた痕跡・延焼は、汚染に上書きされます。汚染は、隣に痕跡か汚染があれば残り、なければ消えます。空きマスは周囲の汚染がちょうど3個で汚染が生まれます。壁は汚染されません。その他は遮蔽ルールと同じです。"}
+};
+function P(rows){ return rows.map(r=>[...r].map(ch=>+ch)); }
+const CASES=[
+ {id:"trace_001",title:"第1事件：深夜の倉庫火災",ruleSet:"binary_life_v1",steps:2,fixed:[{x:1,y:1,state:1}],
+  sol:P(["00000","01100","01000","00000","00011"]),
+  intro:"深夜2時、港の倉庫で小火（ぼや）。残った痕跡は四角い塊ひとつだけだった。始まりは、もっと違う形だったはずだ。",
+  witness:"倉庫番・老沼",say:"「火の気は出入口の1箇所だけでした。広がり方も、まっすぐでしたよ」",
+  contra:"その始まりから2手進めると、出入口とは別の場所にも痕跡が生まれます。「1箇所だけ」は成り立ちません！"},
+ {id:"trace_002",title:"第2事件：滑走する足跡",ruleSet:"binary_life_v1",steps:3,fixed:[],
+  sol:P(["010000","001000","111000","000000","000000","000000"]),
+  intro:"泥の広場に残った痕跡は、斜めにずれた形をしていた。何かが斜めへ移動しながら残した形だ。",
+  witness:"配達員・久世",say:"「誰も広場は横切っていません。痕跡は最初からあの場所にあったはずです」",
+  contra:"この始まりから3手進めると、痕跡は斜めに1マスずれて今の形になります。最初からそこにあったのではありません！"},
+ {id:"trace_003",title:"第3事件：交差する影",ruleSet:"binary_life_v1",steps:2,fixed:[],
+  sol:P(["000000","001100","011000","001000","000000","000000"]),
+  intro:"監視映像のない路地。残った痕跡は、単純な置き方では生まれない曲がり方をしていた。",
+  witness:"店主・灰原",say:"「影は1つだけ、まっすぐ通り抜けました。曲がるはずがありません」",
+  contra:"この形から2手で、今の曲がった痕跡が生まれます。影は途中で姿を変えたのです！"},
+ {id:"trace_004",title:"第4事件：二つの点滅",ruleSet:"binary_life_v1",steps:3,fixed:[],
+  sol:P(["000000","011100","000000","001000","001000","001000"]),
+  intro:"非常灯の点滅に合わせるように、痕跡は2箇所で向きを変えていた。点滅は3手で元の向きに戻る。",
+  witness:"警備員・真壁",say:"「明かりはずっと同じ向きでした。痕跡が入れ替わるなんてありません」",
+  contra:"横向きの列は3手で縦に戻り、縦の列は横に倒れます。2箇所とも入れ替わった痕跡が、今の形です！"},
+ {id:"trace_005",title:"第5事件：港の積荷崩れ",ruleSet:"binary_life_v1",steps:3,fixed:[],
+  sol:P(["01000000","00100000","11100000","00000000","00001100","00001100","00000000","00011100"]),
+  intro:"8×8の広い現場。移動する痕跡と、崩れない積荷と、点滅する明かりが、同じ3手の中に同居していた。",
+  witness:"荷役長・磯部",say:"「積荷は全部、最初から今の場所に積んでありました」",
+  contra:"左上の痕跡は3手で移動し、右下の列は倒れています。最初から今の場所にあったのは積荷だけです！"},
+ {id:"trace_006",title:"第6事件：四手目の混沌",ruleSet:"binary_life_v1",steps:4,fixed:[],
+  sol:P(["00000000","00000000","00110000","01100000","00100000","00000000","00000111","00000000"]),
+  intro:"小さな始まりが、4手で読みにくい形に化けた事件。焦らず、差分を1手ずつ詰めること。",
+  witness:"鑑識・瀬名",say:"「こんな形は偶然にはできません。誰かが直接描いたはずです」",
+  contra:"この小さな始まりから4手進めると、寸分たがわず今の痕跡になります。描かれたのではなく、生まれたのです！"},
+ {id:"trace_007",title:"第7事件：移り火",ruleSet:"trace_ember_v1",steps:3,fixed:[],
+  sol:P(["000000","011000","012100","001000","000000","000000"]),
+  intro:"ここからは延焼（熱い痕跡）が加わる。延焼は1手で冷める。だから今熱い場所は、「直前の手で熱くなった」場所だ。",
+  witness:"消防団員・火野",say:"「火は一方向にだけ燃え広がりました。飛び火はありません」",
+  contra:"今熱い痕跡は、直前の手にあちこちで新しく熱くなった場所です。燃え広がりは一方向ではありません！"},
+ {id:"trace_008",title:"第8事件：二つの火元",ruleSet:"trace_ember_v1",steps:3,fixed:[],
+  sol:P(["01100000","01210000","00100000","00000000","00000110","00001210","00000100","00000000"]),
+  intro:"離れた2箇所で、同じ3手が進んでいた。片方だけを解いても、事件は解けない。",
+  witness:"倉庫主・大淀",say:"「火元は北側だけです。南側は、もらい火でしょう」",
+  contra:"南側の痕跡も、北側とは独立した始まりから3手で今の形になります。火元は2つあったのです！"},
+ {id:"trace_009",title:"第9事件：熱い滑走",ruleSet:"trace_ember_v1",steps:4,fixed:[],
+  sol:P(["02000000","00100000","11100000","00000000","00001100","00001210","00000100","00000000"]),
+  intro:"移動する痕跡の先端が熱い。4手先の今から、熱の移り方を逆にたどる事件。",
+  witness:"運転手・風間",say:"「熱くなったのは最後だけです。途中はずっと冷めていました」",
+  contra:"今の延焼は、直前の手で熱くなった場所にしか残りません。途中でも熱は移り続けていたのです！"},
+ {id:"trace_010",title:"第10事件：壁際の痕跡",ruleSet:"trace_wall_v1",steps:3,fixed:"walls",
+  sol:P(["11003000","11003000","00003000","00000000","00003000","01123000","00003000","00003000"]),
+  intro:"ここからは壁（遮蔽）が加わる。壁は痕跡を支えるが、生みはしない。壁際の読みが鍵になる。",
+  witness:"設計士・塀内",say:"「壁際の痕跡は、壁に寄りかかって残っただけです。意味はありません」",
+  contra:"壁は生みません。壁際に生まれた痕跡は、壁ではない側の始まりから来たものです。意味はあります！"},
+ {id:"trace_011",title:"第11事件：壁と熱の四手",ruleSet:"trace_wall_v1",steps:4,fixed:"walls",
+  sol:P(["00030000","00030000","01230000","01130000","00030000","00030000","00001100","00001200"]),
+  intro:"壁に寄る塊と、壁から離れた熱い塊。同じ盤面で、違う読み方が2つ要る。",
+  witness:"現場監督・垣根",say:"「壁のそばの痕跡は全部、最初からあの形でした」",
+  contra:"壁際の塊は4手の間に消えては生まれ、今の形に落ち着きました。最初からあの形ではありません！"},
+ {id:"trace_012",title:"第12事件：汚染の上書き",ruleSet:"trace_pollution_v1",steps:3,fixed:[],
+  sol:P(["00000000","01100000","01100000","00044000","00044000","00001100","00001121","00000000"]),
+  intro:"最後は汚染。痕跡は汚染に囲まれると上書きされる。下の塊に何が起きたのかを、逆算で暴く事件。",
+  witness:"処理業者・濁川",say:"「汚染は広がっていません。最初からあの範囲だけでした」",
+  contra:"この始まりから3手で、汚染は下の塊を上書きしながら広がりました。最初からあの範囲ではありません！"}
+];
+for(const c of CASES){
+  c.target = runGrid(c.sol, c.ruleSet, c.steps);
+  c.w = c.sol[0].length; c.h = c.sol.length;
+  if(c.fixed==="walls"){ c.fixed=[]; for(let y=0;y<c.h;y++) for(let x=0;x<c.w;x++) if(c.sol[y][x]===3) c.fixed.push({x,y,state:3}); }
+  c.par = 0; const fx=new Set(c.fixed.map(f=>f.x+","+f.y));
+  for(let y=0;y<c.h;y++) for(let x=0;x<c.w;x++) if(c.sol[y][x]!==0 && !fx.has(x+","+y)) c.par++;
+}
+/* ================= sfx (nono-sfx module + synth sounds) ================= */
+SFX_SYNTH.tap=function(ac,out,t,o){ const s=ac.createOscillator(),g=ac.createGain(); s.type="square"; s.frequency.value=660;
+  s.connect(g); g.connect(out); sfxEnv(g,t,0.005,0.12*(o.vol||1),0.01,0.05); s.start(t); s.stop(t+0.08); };
+SFX_SYNTH.place=function(ac,out,t,o){ const s=ac.createOscillator(),g=ac.createGain(); s.type="sine";
+  s.frequency.setValueAtTime(520,t); s.frequency.exponentialRampToValueAtTime(880,t+0.07);
+  s.connect(g); g.connect(out); sfxEnv(g,t,0.005,0.2*(o.vol||1),0.02,0.08); s.start(t); s.stop(t+0.14); };
+SFX_SYNTH.erase=function(ac,out,t,o){ const s=ac.createOscillator(),g=ac.createGain(); s.type="sine";
+  s.frequency.setValueAtTime(440,t); s.frequency.exponentialRampToValueAtTime(220,t+0.07);
+  s.connect(g); g.connect(out); sfxEnv(g,t,0.005,0.16*(o.vol||1),0.02,0.08); s.start(t); s.stop(t+0.14); };
+SFX_SYNTH.step=function(ac,out,t,o){ const s=ac.createOscillator(),g=ac.createGain(); s.type="triangle"; s.frequency.value=340;
+  s.connect(g); g.connect(out); sfxEnv(g,t,0.004,0.14*(o.vol||1),0.01,0.05); s.start(t); s.stop(t+0.08); };
+SFX_SYNTH.good=function(ac,out,t,o){ [523,659,784].forEach((f,i)=>{ const s=ac.createOscillator(),g=ac.createGain(); s.type="triangle"; s.frequency.value=f;
+  s.connect(g); g.connect(out); sfxEnv(g,t+i*0.09,0.01,0.2*(o.vol||1),0.05,0.16); s.start(t+i*0.09); s.stop(t+i*0.09+0.3); }); };
+SFX_SYNTH.bad=function(ac,out,t,o){ const s=ac.createOscillator(),g=ac.createGain(); s.type="sawtooth"; s.frequency.value=110;
+  s.connect(g); g.connect(out); sfxEnv(g,t,0.01,0.14*(o.vol||1),0.12,0.2); s.start(t); s.stop(t+0.36); };
+let AC=null, MASTER=null, sfxOn=true;
+function unlockAudio(){
+  if(!AC){
+    try{ AC=new (window.AudioContext||window.webkitAudioContext)(); MASTER=AC.createGain(); MASTER.gain.value=0.9; MASTER.connect(AC.destination);
+      sfxInit(AC, MASTER, ""); }catch(e){}
+  }
+  if(AC && AC.state==="suspended") AC.resume();
+}
+function playSfx(name){ if(sfxOn) sfx(name); }
+/* ================= state / save ================= */
+const SAVE_KEY="traceCourtSaveV1";
+let save={cleared:{}};
+try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s&&s.cleared) save=s; }catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+let cur=null;           // current case object
+let board=null;         // player's t=0 board
+let attempts=0;         // verifications in this session for current case
+let palSel=1, playing=false, playTimer=null, playStep=0, playGrid=null;
+const $=id=>document.getElementById(id);
+function show(id){
+  for(const s of document.querySelectorAll(".screen")) s.classList.remove("on");
+  $(id).classList.add("on"); window.scrollTo(0,0);
+}
+function fixedSet(c){ return new Set(c.fixed.map(f=>f.x+","+f.y)); }
+function freshBoard(c){
+  const g=[]; for(let y=0;y<c.h;y++) g.push(new Array(c.w).fill(0));
+  for(const f of c.fixed) g[f.y][f.x]=f.state;
+  return g;
+}
+function renderGrid(el, g, opts){
+  opts=opts||{}; el.innerHTML=""; el.style.gridTemplateColumns="repeat("+g[0].length+",1fr)";
+  el.style.maxWidth=(g[0].length*44)+"px"; el.style.width="100%";
+  const fx=opts.fixed||new Set(); const diff=opts.diff||null;
+  for(let y=0;y<g.length;y++) for(let x=0;x<g[0].length;x++){
+    const d=document.createElement(opts.button?"button":"div");
+    d.className="cell"+(g[y][x]?" s"+g[y][x]:"")+(fx.has(x+","+y)?" fixed":"");
+    if(diff && diff[y][x]) d.classList.add("diff");
+    if(opts.onTap) d.addEventListener("click",()=>opts.onTap(x,y));
+    el.appendChild(d);
+  }
+}
+function legendHTML(c){
+  return RULE_INFO[c.ruleSet].states.filter(s=>s>0).map(s=>'<span><i style="background:'+({1:"#7fd4ff",2:"#ff9d3c",3:"#3d4a68",4:"#b46bff"})[s]+'"></i>'+STATE_NAMES[s]+"</span>").join("");
+}
+function rankFor(c, att, placed){
+  if(att<=2 && placed<=c.par+1) return "S";
+  if(att<=5 && placed<=c.par+4) return "A";
+  return "B";
+}
+function placedCount(c, g){ const fx=fixedSet(c); let n=0;
+  for(let y=0;y<c.h;y++) for(let x=0;x<c.w;x++) if(g[y][x]!==0&&!fx.has(x+","+y)) n++; return n; }
+/* ================= title ================= */
+(function(){ const lg=$("logoGrid"); const pat=[0,1,0,2,0,0,1,0,0, 1,0,0,0,1,0,0,2,0, 0,0,1,0,0,0,1,0,0];
+  for(const v of pat){ const i=document.createElement("i"); if(v===1)i.className="on"; if(v===2)i.className="org"; lg.appendChild(i); } })();
+function refreshTitle(){ $("btnContinue").style.display = Object.keys(save.cleared).length? "block":"none"; }
+$("sfxBtn").addEventListener("click",()=>{ unlockAudio(); sfxOn=!sfxOn; $("sfxBtn").textContent=sfxOn?"♪":"―"; if(sfxOn) playSfx("tap"); });
+$("btnNew").addEventListener("click",()=>{
+  unlockAudio(); playSfx("tap");
+  if(Object.keys(save.cleared).length){
+    let n=0; const ask=()=>{ n++; showConfirm("はじめから始めると、セーブデータ（クリア記録）が消えます。よろしいですか？（確認 "+n+"／3）",()=>{
+      if(n<3) ask(); else { save={cleared:{}}; persist(); refreshTitle(); openCases(); } }); };
+    ask();
+  } else openCases();
+});
+$("btnContinue").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); openCases(); });
+$("btnRulesT").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); showRules(null); });
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
+  unlockAudio(); playSfx("tap"); stopPlay();
+  const t=b.getAttribute("data-go");
+  if(t==="title"){ refreshTitle(); show("scr-title"); }
+  if(t==="cases") openCases();
+  if(t==="court") openCourt(cur);
+}));
+/* ================= case select ================= */
+function openCases(){
+  const list=$("caseList"); list.innerHTML="";
+  CASES.forEach((c,i)=>{
+    const unlocked = i===0 || !!save.cleared[CASES[i-1].id];
+    const rec=save.cleared[c.id];
+    const b=document.createElement("button"); b.className="case-item"; b.disabled=!unlocked;
+    b.innerHTML='<span class="no">事件'+(i+1)+'</span><span class="ct"><b></b><span></span></span>'+
+      (rec?'<span class="rk">'+rec.rank+'</span>':(unlocked?"":'<span class="lock">未開放</span>'));
+    b.querySelector("b").textContent=c.title;
+    b.querySelector("span span, .ct span").textContent=RULE_INFO[c.ruleSet].name+"／"+c.w+"×"+c.h+"／"+c.steps+"手";
+    if(unlocked) b.addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); attempts=0; board=freshBoard(c); openCourt(c); });
+    list.appendChild(b);
+  });
+  show("scr-cases");
+}
+/* ================= courtroom ================= */
+function openCourt(c){
+  cur=c; stopPlay();
+  $("courtTitle").textContent=c.title;
+  $("courtMeta").textContent=RULE_INFO[c.ruleSet].name+"／"+c.steps+"手の逆算";
+  $("courtIntro").textContent=c.intro;
+  $("witName").textContent="証人："+c.witness;
+  $("witSay").textContent=c.say;
+  renderGrid($("courtTarget"), c.target, {});
+  $("courtLegend").innerHTML=legendHTML(c);
+  $("courtStatus").textContent="盤面で初期配置を組み上げてください。検証回数："+attempts;
+  show("scr-court");
+}
+$("btnToGrid").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); openGrid(cur); });
+$("btnPresent").addEventListener("click",()=>{ unlockAudio(); if(!cur) return; verify(true); });
+/* ================= grid ================= */
+function openGrid(c){
+  cur=c; stopPlay(); playStep=0; playGrid=null;
+  $("gridTitle").textContent=c.title;
+  $("gridMeta").textContent=RULE_INFO[c.ruleSet].name+"／全"+c.steps+"手";
+  buildPalette(c); drawEditor(); drawPlayback();
+  $("gridStatus").textContent="セルをタップして配置します。再生で時間を進めます。検証回数："+attempts;
+  show("scr-grid");
+}
+function buildPalette(c){
+  const pal=$("palette"); pal.innerHTML="";
+  for(const s of RULE_INFO[c.ruleSet].states){
+    if(s===3) continue; // walls are fixed-only, never player-placeable (DESIGN-RULES v0.1)
+    const b=document.createElement("button"); b.className="pal"+(palSel===s?" sel":"");
+    b.innerHTML='<span class="sw s'+s+'"></span>'+STATE_NAMES[s];
+    b.addEventListener("click",()=>{ unlockAudio(); palSel=s; playSfx("tap"); buildPalette(c); });
+    pal.appendChild(b);
+  }
+  if(!RULE_INFO[c.ruleSet].states.includes(palSel)) palSel=1;
+}
+function drawEditor(){
+  renderGrid($("editGrid"), board, {button:true, fixed:fixedSet(cur), onTap:(x,y)=>{
+    unlockAudio();
+    if(fixedSet(cur).has(x+","+y)){ playSfx("bad"); return; }
+    if(playing) stopPlay();
+    board[y][x] = (board[y][x]===palSel)? 0 : palSel;
+    playSfx(board[y][x]===0?"erase":"place");
+    playStep=0; playGrid=null; drawEditor(); drawPlayback();
+  }});
+}
+function drawPlayback(){
+  const res = playGrid || board.map(r=>r.slice());
+  let diff=null;
+  if(playGrid && playStep===cur.steps){ diff=[]; for(let y=0;y<cur.h;y++){ diff.push([]); for(let x=0;x<cur.w;x++) diff[y].push(res[y][x]!==cur.target[y][x]); } }
+  renderGrid($("resultGrid"), res, {diff});
+  renderGrid($("targetGrid2"), cur.target, {});
+  $("editLabel").textContent = playGrid? ("再生中："+playStep+"手目") : "初期配置（事件の始まり）を組む";
+}
+function stopPlay(){ if(playTimer){ clearInterval(playTimer); playTimer=null; } playing=false; const b=$("btnPlay"); if(b) b.textContent="▶ 再生"; }
+$("btnPlay").addEventListener("click",()=>{
+  unlockAudio(); if(!cur) return;
+  if(playing){ stopPlay(); return; }
+  if(!playGrid || playStep>=cur.steps){ playGrid=board.map(r=>r.slice()); playStep=0; }
+  playing=true; $("btnPlay").textContent="⏸ 止める"; drawPlayback();
+  playTimer=setInterval(()=>{
+    if(playStep>=cur.steps){ stopPlay(); drawPlayback(); return; }
+    playGrid=stepGrid(playGrid, cur.ruleSet); playStep++; playSfx("step"); drawPlayback();
+    if(playStep>=cur.steps){ stopPlay(); drawPlayback(); }
+  },480);
+});
+$("btnStep").addEventListener("click",()=>{
+  unlockAudio(); if(!cur) return; stopPlay();
+  if(!playGrid || playStep>=cur.steps){ playGrid=board.map(r=>r.slice()); playStep=0; }
+  if(playStep<cur.steps){ playGrid=stepGrid(playGrid, cur.ruleSet); playStep++; playSfx("step"); }
+  drawPlayback();
+});
+$("btnReset").addEventListener("click",()=>{ unlockAudio(); if(!cur) return; stopPlay(); playGrid=null; playStep=0; playSfx("tap"); drawEditor(); drawPlayback(); });
+$("btnVerify").addEventListener("click",()=>{ unlockAudio(); if(!cur) return; verify(false); });
+$("btnRulesG").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); showRules(cur); });
+/* ================= verify / present ================= */
+function verify(fromCourt){
+  stopPlay();
+  const res=runGrid(board, cur.ruleSet, cur.steps);
+  attempts++;
+  const diffN=countDiff(res, cur.target);
+  playGrid=res; playStep=cur.steps; if(!fromCourt){ drawEditor(); drawPlayback(); }
+  if(diffN===0){
+    playSfx("good");
+    const placed=placedCount(cur, board), rank=rankFor(cur, attempts, placed);
+    const prev=save.cleared[cur.id];
+    const order={S:3,A:2,B:1};
+    if(!prev || order[rank]>order[prev.rank]) save.cleared[cur.id]={rank, attempts, placed};
+    persist();
+    showClear(cur, rank, placed);
+  } else {
+    playSfx("bad");
+    const total=cur.w*cur.h, msg="矛盾あり。再検証を。"+(total-diffN)+"／"+total+"マス一致、あと"+diffN+"マスです。検証回数："+attempts;
+    if(fromCourt){ $("courtStatus").innerHTML='<b class="ng">'+msg+"</b>"; }
+    else $("gridStatus").innerHTML='<b class="ng">'+msg+"</b> 赤枠が不一致のマスです。";
+    if(fromCourt) show("scr-court");
+  }
+}
+/* ================= modals ================= */
+function showModal(html){ $("modalBox").innerHTML=html; $("modalBg").classList.add("on"); }
+function hideModal(){ $("modalBg").classList.remove("on"); }
+function showConfirm(text, onYes){
+  showModal("<h2>確認</h2><p>"+text+'</p><div class="mbtns"><button class="primary" id="mcYes">はい</button><button id="mcNo">いいえ</button></div>');
+  $("mcYes").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); hideModal(); onYes(); });
+  $("mcNo").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); hideModal(); });
+}
+function showClear(c, rank, placed){
+  showModal("<h2>論破成功！</h2><p>"+c.contra+'</p><div class="rank-big">'+rank+'</div>'+
+    "<p style='text-align:center'>検証回数 "+attempts+" 回／置いたセル "+placed+" 個（最少の目安 "+c.par+" 個）</p>"+
+    '<div class="mbtns"><button class="primary" id="mcNext">事件一覧へ</button><button id="mcAgain">この事件をもう一度</button></div>');
+  $("mcNext").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); hideModal(); openCases(); });
+  $("mcAgain").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); hideModal(); attempts=0; board=freshBoard(c); openCourt(c); });
+}
+function showRules(c){
+  let html="<h2>ルール</h2><p>現在の痕跡から、決まった手数だけ前の初期配置を逆算するパズルです。初期配置を組み、手順どおりに進めた結果が現在の痕跡と全マス一致すれば論破成功です。リトライは何度でもできます。</p>";
+  const sets = c? [c.ruleSet] : Object.keys(RULE_INFO);
+  html+="<table>"+sets.map(k=>"<tr><td>"+RULE_INFO[k].name+"</td><td>"+RULE_INFO[k].text+"</td></tr>").join("")+"</table>";
+  html+='<div class="mbtns"><button class="primary" id="mcClose">閉じる</button></div>';
+  showModal(html);
+  $("mcClose").addEventListener("click",()=>{ unlockAudio(); playSfx("tap"); hideModal(); });
+}
+$("modalBg").addEventListener("click",e=>{ if(e.target===$("modalBg")) hideModal(); });
+refreshTitle();
+</script>
+</body>
+</html>
